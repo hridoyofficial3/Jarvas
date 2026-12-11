@@ -167,7 +167,8 @@ class MainActivity : AppCompatActivity() {
         jarvisBigOrb = findViewById(R.id.jarvisBigOrb)
         backdrop = findViewById(R.id.bgImage)
         voicePanel = findViewById(R.id.voicePanel)
-        jarvisOrbView.setWaves(false)
+        jarvisOrbView.setWaves(true)
+        setupAdaptiveLayout()
         etCommand = findViewById(R.id.etCommand)
         btnMic = findViewById(R.id.btnMic)
         btnSend = findViewById(R.id.btnSend)
@@ -403,6 +404,41 @@ class MainActivity : AppCompatActivity() {
         }
         idleRunnable = r
         uiHandler.postDelayed(r, ms)
+    }
+
+    /**
+     * কীবোর্ড ও সিস্টেম বার হ্যান্ডেল করে:
+     * - orb স্থির থাকে (কীবোর্ডে নড়ে না)
+     * - ইনপুট বার কীবোর্ডের ওপরে যায়
+     * - চ্যাট স্ক্রল হয়, হেডার ও ইনপুটের নিচে ঢাকা পড়ে না
+     */
+    private fun setupAdaptiveLayout() {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        val root = findViewById<android.view.View>(R.id.rootFrame)
+        val header = findViewById<android.view.View>(R.id.topHeader)
+        val inputBar = findViewById<android.view.View>(R.id.bottomInputBar)
+        val chat = findViewById<android.view.View>(R.id.chatScroll)
+        val inputLp = inputBar.layoutParams as android.widget.FrameLayout.LayoutParams
+
+        fun updateChatPadding() {
+            val topPad = header.height
+            val bottomPad = inputBar.height + inputLp.bottomMargin + dp(16)
+            chat.setPadding(chat.paddingLeft, topPad, chat.paddingRight, bottomPad)
+        }
+
+        header.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateChatPadding() }
+        inputBar.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateChatPadding() }
+
+        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            header.setPadding(header.paddingLeft, bars.top + dp(8), header.paddingRight, header.paddingBottom)
+            inputLp.bottomMargin = maxOf(bars.bottom, ime.bottom) + dp(12)
+            inputBar.layoutParams = inputLp
+            inputBar.post { updateChatPadding() }
+            insets
+        }
+        ViewCompat.requestApplyInsets(root)
     }
 
     private fun speakReply(text: String) {
