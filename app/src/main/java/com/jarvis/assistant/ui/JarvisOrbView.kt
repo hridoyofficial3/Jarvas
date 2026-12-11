@@ -74,6 +74,16 @@ class JarvisOrbView @JvmOverloads constructor(
     private var spin = 0f
     private var lastFrame = 0L
 
+    /** ছোট হেডার orb-এ ওয়েভ লাগে না; বড় ভয়েস orb-এ লাগে */
+    var showWaves = true
+        private set
+
+    fun setWaves(enabled: Boolean) {
+        showWaves = enabled
+        requestLayout()
+        invalidate()
+    }
+
     private var cx = 0f
     private var cy = 0f
     private var orbSize = 0f
@@ -99,7 +109,7 @@ class JarvisOrbView @JvmOverloads constructor(
         if (w <= 0 || h <= 0) return
         cx = w / 2f
         cy = h * 0.5f
-        orbSize = min(w * 0.55f, h * 0.62f)
+        orbSize = if (showWaves) min(w * 0.55f, h * 0.62f) else min(w, h) * 0.92f
         baseR = orbSize * 0.5f
         glowR = orbSize * 0.9f
         glowPaint.shader = RadialGradient(
@@ -131,7 +141,7 @@ class JarvisOrbView @JvmOverloads constructor(
         glowPaint.alpha = (110 + 130 * amp).toInt().coerceIn(0, 255)
         canvas.drawCircle(cx, cy, glowR, glowPaint)
 
-        drawWaves(canvas, w, t)
+        if (showWaves) drawWaves(canvas, w, t)
         drawOrb(canvas, t)
 
         postInvalidateOnAnimation()

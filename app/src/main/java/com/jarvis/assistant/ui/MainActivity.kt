@@ -64,6 +64,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var chatContainer: LinearLayout
     private lateinit var tvStatus: TextView
     private lateinit var tvOrbState: TextView
+    private lateinit var jarvisBigOrb: JarvisOrbView
+    private lateinit var voicePanel: android.view.View
     private lateinit var etCommand: EditText
     private lateinit var btnMic: ImageButton
     private lateinit var btnSend: ImageButton
@@ -161,6 +163,9 @@ class MainActivity : AppCompatActivity() {
         chatContainer = findViewById(R.id.chatContainer)
         tvStatus = findViewById(R.id.tvStatus)
         tvOrbState = findViewById(R.id.tvOrbState)
+        jarvisBigOrb = findViewById(R.id.jarvisBigOrb)
+        voicePanel = findViewById(R.id.voicePanel)
+        jarvisOrbView.setWaves(false)
         etCommand = findViewById(R.id.etCommand)
         btnMic = findViewById(R.id.btnMic)
         btnSend = findViewById(R.id.btnSend)
@@ -175,6 +180,7 @@ class MainActivity : AppCompatActivity() {
             },
             onRmsChanged = { rmsDb ->
                 jarvisOrbView.updateVoiceLevel(rmsDb)
+                jarvisBigOrb.updateVoiceLevel(rmsDb)
                 miniWave.updateVoiceLevel(rmsDb)
             },
             onListeningStateChanged = { isListening ->
@@ -292,6 +298,8 @@ class MainActivity : AppCompatActivity() {
     private fun setOrbState(state: OrbState) {
         orbState = state
         jarvisOrbView.setState(state)
+        jarvisBigOrb.setState(state)
+        voicePanel.visibility = if (state == OrbState.IDLE) android.view.View.GONE else android.view.View.VISIBLE
         miniWave.setState(state)
         when (state) {
             OrbState.IDLE -> {
