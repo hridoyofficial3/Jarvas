@@ -21,6 +21,7 @@ import com.jarvis.assistant.ui.JarvisOrbView
 import com.jarvis.assistant.ui.OrbState
 import com.jarvis.assistant.voice.VoiceManager
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
@@ -88,7 +89,7 @@ class JarvisOverlayService : Service() {
         handler.removeCallbacksAndMessages(null)
         hideOverlay()
         voice.shutdown()
-        scope.coroutineContext[SupervisorJob]?.cancel()
+        scope.cancel()
         super.onDestroy()
     }
 

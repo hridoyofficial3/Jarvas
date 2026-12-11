@@ -33,6 +33,7 @@ import androidx.lifecycle.lifecycleScope
 import com.jarvis.assistant.R
 import com.jarvis.assistant.ai.AgentLoop
 import com.jarvis.assistant.ai.AttachedImage
+import com.jarvis.assistant.ai.draftBusyReply
 import androidx.activity.result.contract.ActivityResultContracts
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -259,6 +260,11 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         updateStatusText()
         updateVoiceToggleIcon()
+        if (android.provider.Settings.canDrawOverlays(this) &&
+            !com.jarvis.assistant.service.JarvisOverlayService.running
+        ) {
+            com.jarvis.assistant.service.JarvisOverlayService.start(this)
+        }
     }
 
     // ---------- UI হেল্পার ----------
@@ -383,15 +389,6 @@ class MainActivity : AppCompatActivity() {
         }
         idleRunnable = r
         uiHandler.postDelayed(r, ms)
-    }
-
-    override fun onResume() {
-        super.onResume()
-        if (android.provider.Settings.canDrawOverlays(this) &&
-            !com.jarvis.assistant.service.JarvisOverlayService.running
-        ) {
-            com.jarvis.assistant.service.JarvisOverlayService.start(this)
-        }
     }
 
     private fun speakReply(text: String) {
