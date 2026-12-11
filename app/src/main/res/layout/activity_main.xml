@@ -4,7 +4,9 @@
     android:id="@+id/rootFrame"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#000000">
+    android:background="#000000"
+    android:focusable="true"
+    android:focusableInTouchMode="true">
 
     <!-- ১. পেছনের রঙিন চলমান ব্যাকগ্রাউন্ড -->
     <com.jarvis.assistant.ui.JarvisBackdropView
@@ -12,37 +14,15 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <!-- ২. স্থির কেন্দ্রীয় orb: কীবোর্ড উঠলেও নড়ে না -->
-    <LinearLayout
-        android:id="@+id/orbContainer"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:gravity="center"
-        android:orientation="vertical">
-
-        <com.jarvis.assistant.ui.JarvisOrbView
-            android:id="@+id/jarvisOrbView"
-            android:layout_width="match_parent"
-            android:layout_height="300dp" />
-
-        <TextView
-            android:id="@+id/tvOrbState"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:fontFamily="sans-serif"
-            android:text="জারভিস সক্রিয় • কথা বলতে অরব বা মাইক চাপুন"
-            android:textColor="#9CA3AF"
-            android:textSize="14sp" />
-    </LinearLayout>
-
-    <!-- ৩. টেক্সট চ্যাট: পুরো স্ক্রিনে; উপরে ও নিচে প্যাডিং দিয়ে হেডার ও ইনপুটের নিচে যায় না -->
+    <!-- ২. টেক্সট চ্যাট (চ্যাট মোডে দেখা যায়; ভয়েস মোডে লুকানো) -->
     <ScrollView
         android:id="@+id/chatScroll"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:clipToPadding="false"
-        android:paddingHorizontal="20dp">
+        android:overScrollMode="never"
+        android:paddingHorizontal="20dp"
+        android:visibility="invisible">
 
         <LinearLayout
             android:id="@+id/chatContainer"
@@ -51,7 +31,16 @@
             android:orientation="vertical" />
     </ScrollView>
 
-    <!-- ৪. উপরের হেডার -->
+    <!-- ৩. চ্যাট মোডে হেডারের নিচে লেখা ঢাকতে হালকা গ্রেডিয়েন্ট -->
+    <View
+        android:id="@+id/headerScrim"
+        android:layout_width="match_parent"
+        android:layout_height="130dp"
+        android:layout_gravity="top"
+        android:alpha="0"
+        android:background="@drawable/bg_header_scrim" />
+
+    <!-- ৪. উপরের হেডার; orbDockSlot হলো অরব ডক করার জায়গা -->
     <LinearLayout
         android:id="@+id/topHeader"
         android:layout_width="match_parent"
@@ -99,6 +88,12 @@
                 android:textSize="14sp" />
         </LinearLayout>
 
+        <View
+            android:id="@+id/orbDockSlot"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:layout_marginHorizontal="8dp" />
+
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="52dp"
@@ -137,25 +132,72 @@
         </LinearLayout>
     </LinearLayout>
 
+    <!-- ৫. কেন্দ্রীয় ৩D সোনালি orb: ভয়েস মোডে বড়, চ্যাট মোডে হেডারে ডক হয়।
+         আকার ও অবস্থান MainActivity.applyOrbLayout() ঠিক করে -->
+    <com.jarvis.assistant.ui.JarvisOrbView
+        android:id="@+id/jarvisOrbView"
+        android:layout_width="match_parent"
+        android:layout_height="380dp"
+        android:layout_gravity="top|start" />
+
+    <!-- ৬. ভাসমান লাইভ ক্যাপশন (ভয়েস মোড) -->
+    <LinearLayout
+        android:id="@+id/captionGroup"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingHorizontal="28dp">
+
+        <TextView
+            android:id="@+id/tvOrbState"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-medium"
+            android:letterSpacing="0.03"
+            android:text="জারভিস সক্রিয় • কথা বলতে অরব বা মাইক চাপুন"
+            android:textColor="#9CA3AF"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/tvCaption"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:fontFamily="sans-serif"
+            android:gravity="center"
+            android:lineSpacingExtra="4dp"
+            android:maxLines="4"
+            android:shadowColor="#CC000000"
+            android:shadowDx="0"
+            android:shadowDy="2"
+            android:shadowRadius="8"
+            android:textColor="#FFF3D6"
+            android:textSize="19sp" />
+    </LinearLayout>
+
     <com.jarvis.assistant.ui.MiniWaveView
         android:id="@+id/miniWave"
         android:layout_width="1dp"
         android:layout_height="1dp"
         android:visibility="gone" />
 
-    <!-- ৫. নিচের ইনপুট বার: কীবোর্ড উঠলে কেবল এটি উপরে যায় -->
+    <!-- ৭. নিচের ইনপুট বার: লেখা বাড়লে উপরের দিকে বাড়ে; কীবোর্ড উঠলে কেবল এটি উপরে যায় -->
     <LinearLayout
         android:id="@+id/bottomInputBar"
         android:layout_width="match_parent"
-        android:layout_height="72dp"
+        android:layout_height="wrap_content"
         android:layout_gravity="bottom"
         android:layout_marginHorizontal="16dp"
         android:layout_marginBottom="18dp"
         android:background="@drawable/bg_pill_glass"
-        android:gravity="center_vertical"
+        android:gravity="bottom"
+        android:minHeight="72dp"
         android:orientation="horizontal"
         android:paddingStart="12dp"
-        android:paddingEnd="10dp">
+        android:paddingEnd="10dp"
+        android:paddingVertical="9dp">
 
         <ImageButton
             android:id="@+id/btnAdd"
@@ -171,21 +213,28 @@
         <EditText
             android:id="@+id/etCommand"
             android:layout_width="0dp"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
             android:layout_marginHorizontal="14dp"
             android:layout_weight="1"
             android:background="@null"
             android:fontFamily="sans-serif"
+            android:gravity="center_vertical"
             android:hint="Ask Jarvis..."
             android:imeOptions="actionSend"
-            android:inputType="text"
+            android:inputType="textMultiLine|textCapSentences"
+            android:maxLines="5"
+            android:minHeight="50dp"
+            android:paddingVertical="10dp"
+            android:scrollbars="vertical"
             android:textColor="#FFFFFF"
             android:textColorHint="#8B909E"
-            android:textSize="20sp" />
+            android:textSize="19sp" />
 
         <FrameLayout
             android:layout_width="54dp"
-            android:layout_height="54dp">
+            android:layout_height="54dp"
+            android:layout_marginBottom="-2dp">
 
             <ImageButton
                 android:id="@+id/btnMic"
@@ -211,20 +260,5 @@
                 app:tint="#FFFFFF" />
         </FrameLayout>
     </LinearLayout>
-
-    <!-- ৬. ভয়েস প্যানেল: কথা বললে উপরে আসে -->
-    <FrameLayout
-        android:id="@+id/voicePanel"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="#B8000000"
-        android:visibility="gone">
-
-        <com.jarvis.assistant.ui.JarvisOrbView
-            android:id="@+id/jarvisBigOrb"
-            android:layout_width="match_parent"
-            android:layout_height="340dp"
-            android:layout_gravity="center" />
-    </FrameLayout>
 
 </FrameLayout>

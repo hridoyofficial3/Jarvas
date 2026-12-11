@@ -15,6 +15,10 @@ import android.util.Log
 import android.view.Gravity
 import android.view.WindowManager
 import com.jarvis.assistant.ai.AgentLoop
+import ai.picovoice.porcupine.Porcupine
+import ai.picovoice.porcupine.PorcupineManager
+import ai.picovoice.porcupine.PorcupineManagerCallback
+import com.jarvis.assistant.R
 import com.jarvis.assistant.ai.LlmClient
 import com.jarvis.assistant.security.SecurePrefsManager
 import com.jarvis.assistant.ui.JarvisOrbView
@@ -64,10 +68,48 @@ class JarvisOverlayService : Service() {
     private val handler = Handler(Looper.getMainLooper())
 
     private var overlayShown = false
+    private var porcupine: PorcupineManager? = null
     private var busy = false
 
-    private val restartListening = Runnable {
-        if (running && !busy && !appInForeground) voice.startListening()
+    private val restartListening = Runnable { listenNow() }
+
+    /** একবারে একটাই mic ব্যবহার: ডাকের জন্য Porcupine, কথোপকথনের জন্য speech recognizer */
+    private fun listenNow() {
+        if (!running || busy || appInForeground) return
+        val p = porcupine
+        if (p == null || overlayShown) {
+            try { p?.stop() } catch (_: Exception) {}
+            voice.startListening()
+        } else {
+            voice.cancelListening()
+            try { p.start() } catch (e: Exception) { Log.e("Jarvis", "Porcupine start ব্যর্থ", e) }
+        }
+    }
+
+    private fun initWakeWord() {
+        val key = getString(R.string.picovoice_access_key).trim()
+        if (key.isEmpty() || key.startsWith("PASTE_")) {
+            Log.w("Jarvis", "Picovoice key নেই, সাধারণ শোনা ব্যবহার হচ্ছে")
+            return
+        }
+        try {
+            porcupine = PorcupineManager.Builder()
+                .setAccessKey(key)
+                .setKeyword(Porcupine.BuiltInKeyword.JARVIS)
+                .setSensitivity(0.7f)
+                .build(applicationContext, PorcupineManagerCallback { _ ->
+                    handler.post { onWakeWord() }
+                })
+        } catch (e: Exception) {
+            Log.e("Jarvis", "Porcupine তৈরি হয়নি", e)
+            porcupine = null
+        }
+    }
+
+    private fun onWakeWord() {
+        if (!running || busy || overlayShown) return
+        showOverlay()
+        say("জি, বলুন")
     }
 
     override fun onCreate() {
@@ -81,6 +123,7 @@ class JarvisOverlayService : Service() {
 
         startInForeground()
 
+        initWakeWord()
         voice = VoiceManager(
             context = this,
             prefs = prefs,
@@ -98,6 +141,8 @@ class JarvisOverlayService : Service() {
         running = false
         current = null
         handler.removeCallbacksAndMessages(null)
+        try { porcupine?.delete() } catch (_: Exception) {}
+        porcupine = null
         hideOverlay()
         voice.shutdown()
         scope.cancel()
@@ -166,7 +211,10 @@ class JarvisOverlayService : Service() {
                 },
                 reply = { id, msg -> com.jarvis.assistant.service.JarvisNotificationService.replyTo(this@JarvisOverlayService, id, msg) },
                 say = { say(it) },
-                log = { Log.d("Jarvis", it) }
+                log = { Log.d("Jarvis", it) },
+                maxSteps = prefs.getMaxSteps(),
+                confirmBeforeSend = prefs.isConfirmSendEnabled(),
+                userName = prefs.getUserName()
             )
             agent.run(raw)
             busy = false
@@ -187,6 +235,7 @@ class JarvisOverlayService : Service() {
     private fun onForegroundChanged(foreground: Boolean) {
         if (foreground) {
             handler.removeCallbacks(restartListening)
+            try { porcupine?.stop() } catch (_: Exception) {}
             voice.cancelListening()
         } else if (running && !busy) {
             handler.postDelayed(restartListening, 1500L)

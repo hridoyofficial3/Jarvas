@@ -18,7 +18,10 @@ class AgentLoop(
     private val openPackage: (String) -> Boolean,
     private val reply: (Int, String) -> Boolean,
     private val say: (String) -> Unit,
-    private val log: (String) -> Unit
+    private val log: (String) -> Unit,
+    private val maxSteps: Int = MAX_STEPS,
+    private val confirmBeforeSend: Boolean = true,
+    private val userName: String = ""
 ) {
     companion object {
         const val MAX_STEPS = 10
@@ -27,7 +30,7 @@ class AgentLoop(
     suspend fun run(command: String, image: AttachedImage? = null) {
         val history = StringBuilder()
 
-        for (step in 1..MAX_STEPS) {
+        for (step in 1..maxSteps) {
             val acc = JarvisAccessibilityService.instance
             val screen = acc?.describeScreen()
                 ?: "Accessibility চালু নেই। শুধু অ্যাপ খোলা বা ফাইল পড়া যাবে।"
@@ -156,7 +159,7 @@ class AgentLoop(
             - DONE: কাজ শেষ হলে reply-তে সংক্ষেপে জানাও।
 
             গুরুত্বপূর্ণ নিয়ম:
-            - ব্যবহারকারী স্পষ্টভাবে না বললে মেসেজ পাঠানোর আগে অবশ্যই ASK_USER দিয়ে নিশ্চিত হও।
+            ${if (confirmBeforeSend) "- ব্যবহারকারী স্পষ্টভাবে না বললে মেসেজ পাঠানোর আগে অবশ্যই ASK_USER দিয়ে নিশ্চিত হও।" else "- ব্যবহারকারী মেসেজ পাঠাতে বললে আলাদা করে নিশ্চিত না হয়েই পাঠাতে পারো।"}
             - স্ক্রিনে যা নেই তা ধরে নিও না। প্রয়োজনে SCROLL বা WAIT ব্যবহার করো।
             - একই ধাপ বারবার করো না। আগের ধাপ ব্যর্থ হলে ভিন্ন উপায়ে চেষ্টা করো, অথবা ASK_USER দাও।
             - অ্যাকশন শেষ হওয়ার পর স্ক্রিন বদলায়, তাই পরের ধাপে নতুন স্ক্রিন দেখে সিদ্ধান্ত নাও।
@@ -164,13 +167,14 @@ class AgentLoop(
 
         return buildString {
             append(head)
+            if (userName.isNotBlank()) append("\n\nব্যবহারকারীর নাম: $userName। উত্তরে প্রয়োজনে এই নামে সম্বোধন করবে।")
             append("\n\nবর্তমান স্ক্রিন (নম্বরসহ):\n")
             append(screen)
             append("\n\nসাম্প্রতিক নোটিফিকেশন:\n")
             append(notifs)
             append("\n\nএই কমান্ডে আগের ধাপসমূহ:\n")
             append(if (history.isBlank()) "(এটাই প্রথম ধাপ)\n" else history)
-            append("\nধাপ: $step / $MAX_STEPS")
+            append("\nধাপ: $step / $maxSteps")
         }
     }
 }

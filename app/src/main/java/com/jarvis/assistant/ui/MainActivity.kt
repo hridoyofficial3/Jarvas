@@ -1,28 +1,36 @@
 package com.jarvis.assistant.ui
 
 import android.Manifest
+import android.animation.ValueAnimator
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.text.Editable
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.TextWatcher
 import android.text.style.ForegroundColorSpan
+import android.view.GestureDetector
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.DecelerateInterpolator
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -64,9 +72,14 @@ class MainActivity : AppCompatActivity() {
     private lateinit var chatContainer: LinearLayout
     private lateinit var tvStatus: TextView
     private lateinit var tvOrbState: TextView
-    private lateinit var jarvisBigOrb: JarvisOrbView
     private lateinit var backdrop: JarvisBackdropView
-    private lateinit var voicePanel: android.view.View
+    private lateinit var rootFrame: FrameLayout
+    private lateinit var header: View
+    private lateinit var inputBar: View
+    private lateinit var orbDockSlot: View
+    private lateinit var captionGroup: View
+    private lateinit var tvCaption: TextView
+    private lateinit var headerScrim: View
     private lateinit var etCommand: EditText
     private lateinit var btnMic: ImageButton
     private lateinit var btnSend: ImageButton
@@ -77,6 +90,34 @@ class MainActivity : AppCompatActivity() {
     private var idleRunnable: Runnable? = null
     private var lastUserBubble: View? = null
     private var pendingImage: AttachedImage? = null
+
+    // ভয়েস মোড (ডিফল্ট) / চ্যাট মোড
+    private var chatMode = false
+    private var dockProgress = 0f
+    private var lastAppliedDock = -1f
+    private var dockAnim: ValueAnimator? = null
+    private var systemBottom = 0
+    private var gestureConsumed = false
+    private val backCallback = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            exitChatMode()
+        }
+    }
+
+    // স্ট্রিমিং টেক্সট (শব্দ ধরে ধরে, কণ্ঠের সঙ্গে তাল মিলিয়ে)
+    private var streamTv: TextView? = null
+    private var streamFull = ""
+    private var streamShown = 0
+    private var streamStartAt = 0L
+    private var lastRangeAt = 0L
+    private var rangeSeen = false
+    private var captionClear: Runnable? = null
+    private val streamTick = object : Runnable {
+        override fun run() {
+            stepStream()
+            if (streamTv != null) uiHandler.postDelayed(this, 33L)
+        }
+    }
 
     private val pickMedia = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) attachMedia(uri)
@@ -145,15 +186,6 @@ class MainActivity : AppCompatActivity() {
 
         setContentView(R.layout.activity_main)
 
-        val rootView = findViewById<View>(android.R.id.content)
-        ViewCompat.setOnApplyWindowInsetsListener(rootView) { view, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
-            val bottomPadding = maxOf(systemBars.bottom, ime.bottom)
-            view.setPadding(systemBars.left, 0, systemBars.right, bottomPadding)
-            insets
-        }
-
         prefs = SecurePrefsManager(this)
         gate = PermissionGateManager(prefs)
         llmClient = LlmClient(prefs)
@@ -164,9 +196,14 @@ class MainActivity : AppCompatActivity() {
         chatContainer = findViewById(R.id.chatContainer)
         tvStatus = findViewById(R.id.tvStatus)
         tvOrbState = findViewById(R.id.tvOrbState)
-        jarvisBigOrb = findViewById(R.id.jarvisBigOrb)
         backdrop = findViewById(R.id.bgImage)
-        voicePanel = findViewById(R.id.voicePanel)
+        rootFrame = findViewById(R.id.rootFrame)
+        header = findViewById(R.id.topHeader)
+        inputBar = findViewById(R.id.bottomInputBar)
+        orbDockSlot = findViewById(R.id.orbDockSlot)
+        captionGroup = findViewById(R.id.captionGroup)
+        tvCaption = findViewById(R.id.tvCaption)
+        headerScrim = findViewById(R.id.headerScrim)
         jarvisOrbView.setWaves(true)
         setupAdaptiveLayout()
         etCommand = findViewById(R.id.etCommand)
@@ -183,7 +220,6 @@ class MainActivity : AppCompatActivity() {
             },
             onRmsChanged = { rmsDb ->
                 jarvisOrbView.updateVoiceLevel(rmsDb)
-                jarvisBigOrb.updateVoiceLevel(rmsDb)
                 backdrop.updateVoiceLevel(rmsDb)
                 miniWave.updateVoiceLevel(rmsDb)
             },
@@ -203,6 +239,17 @@ class MainActivity : AppCompatActivity() {
                         setOrbState(OrbState.SPEAKING)
                     } else if (orbState == OrbState.SPEAKING) {
                         setOrbState(OrbState.IDLE)
+                    }
+                }
+            },
+            onSpeakingRange = { _, end ->
+                runOnUiThread {
+                    // প্রতিটি শব্দে অরব স্পন্দিত হয় এবং টেক্সট সেই শব্দ পর্যন্ত খোলে
+                    jarvisOrbView.pulse(0.9f)
+                    if (streamTv != null) {
+                        rangeSeen = true
+                        lastRangeAt = SystemClock.uptimeMillis()
+                        revealTo(end)
                     }
                 }
             }
@@ -244,9 +291,11 @@ class MainActivity : AppCompatActivity() {
 
         val triggerVoice = View.OnClickListener { startVoiceInputWithPermission() }
         btnMic.setOnClickListener(triggerVoice)
-        jarvisOrbView.setOnClickListener(triggerVoice)
+        jarvisOrbView.setOnClickListener {
+            // চ্যাট মোডে ডকড অরবে ট্যাপ = ভয়েস মোডে ফেরা; ভয়েস মোডে ট্যাপ = কথা বলা শুরু
+            if (chatMode) exitChatMode() else startVoiceInputWithPermission()
+        }
         tvOrbState.setOnClickListener(triggerVoice)
-        jarvisBigOrb.setOnClickListener(triggerVoice)
 
         btnSend.setOnClickListener { sendTypedMessage() }
 
@@ -266,6 +315,8 @@ class MainActivity : AppCompatActivity() {
                 false
             }
         }
+
+        setupChatVoiceModes()
     }
 
     override fun onPause() {
@@ -310,10 +361,11 @@ class MainActivity : AppCompatActivity() {
     private fun setOrbState(state: OrbState) {
         orbState = state
         jarvisOrbView.setState(state)
-        jarvisBigOrb.setState(state)
         backdrop.setState(state)
-        voicePanel.visibility = if (state == OrbState.IDLE) android.view.View.GONE else android.view.View.VISIBLE
         miniWave.setState(state)
+        // কথা বলা শেষ (বা বাধাপ্রাপ্ত) হলে বাকি লেখা একবারে দেখিয়ে দেওয়া হয়
+        if (state != OrbState.SPEAKING) finishStream()
+        if (state == OrbState.LISTENING) clearCaption()
         when (state) {
             OrbState.IDLE -> {
                 tvOrbState.text = "জারভিস সক্রিয় • কথা বলতে অরব বা মাইক চাপুন"
@@ -349,7 +401,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun addMessage(text: String, isUser: Boolean, isLog: Boolean = false) {
+    private fun addMessage(text: String, isUser: Boolean, isLog: Boolean = false, stream: Boolean = false) {
         val tv = TextView(this)
         val lp = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -376,8 +428,9 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        val streaming = stream && !isUser && !isLog
         tv.setLineSpacing(dp(4).toFloat(), 1f)
-        tv.text = text
+        tv.text = if (streaming) "" else text
         tv.layoutParams = lp
         chatContainer.addView(tv)
 
@@ -389,6 +442,17 @@ class MainActivity : AppCompatActivity() {
         chatScroll.post {
             val anchor = lastUserBubble ?: tv
             chatScroll.smoothScrollTo(0, (anchor.top - dp(12)).coerceAtLeast(0))
+        }
+
+        // ভয়েস মোডের ভাসমান ক্যাপশন
+        if (streaming) {
+            beginStream(tv, text)
+        } else if (isUser) {
+            if (!chatMode) showCaption("› $text", dim = true)
+            scheduleCaptionClear(12000L)
+        } else if (isLog && !chatMode) {
+            showCaption(text, dim = true)
+            scheduleCaptionClear(7000L)
         }
     }
 
@@ -413,38 +477,291 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * কীবোর্ড ও সিস্টেম বার হ্যান্ডেল করে:
-     * - orb স্থির থাকে (কীবোর্ডে নড়ে না)
-     * - ইনপুট বার কীবোর্ডের ওপরে যায়
-     * - চ্যাট স্ক্রল হয়, হেডার ও ইনপুটের নিচে ঢাকা পড়ে না
+     * কীবোর্ড ও সিস্টেম বার হ্যান্ডেল করে (100dvh-এর নেটিভ সমতুল্য):
+     * - রুট লেআউট কীবোর্ডে ছোট হয় না (adjustNothing); তাই orb স্থির থাকে
+     * - ইনপুট বার কীবোর্ডের ঠিক ওপরে উঠে আসে, লেখা বাড়লে বারটি ওপরের দিকে বাড়ে
+     * - চ্যাট এলাকা হেডার ও ইনপুট বারের মাঝে সংকুচিত হয়, কিছু ঢাকা পড়ে না
      */
     private fun setupAdaptiveLayout() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        val root = findViewById<android.view.View>(R.id.rootFrame)
-        val header = findViewById<android.view.View>(R.id.topHeader)
-        val inputBar = findViewById<android.view.View>(R.id.bottomInputBar)
-        val chat = findViewById<android.view.View>(R.id.chatScroll)
-        val inputLp = inputBar.layoutParams as android.widget.FrameLayout.LayoutParams
+        val inputLp = inputBar.layoutParams as FrameLayout.LayoutParams
 
         fun updateChatPadding() {
             val topPad = header.height
             val bottomPad = inputBar.height + inputLp.bottomMargin + dp(16)
-            chat.setPadding(chat.paddingLeft, topPad, chat.paddingRight, bottomPad)
+            chatScroll.setPadding(chatScroll.paddingLeft, topPad, chatScroll.paddingRight, bottomPad)
         }
 
-        header.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateChatPadding() }
-        inputBar.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateChatPadding() }
+        header.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            updateChatPadding()
+            applyOrbLayout()
+        }
+        inputBar.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            updateChatPadding()
+            if (chatMode) scrollChatToLatestIfNearEnd()
+        }
+        rootFrame.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applyOrbLayout() }
 
-        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
+        ViewCompat.setOnApplyWindowInsetsListener(rootFrame) { _, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            systemBottom = bars.bottom
             header.setPadding(header.paddingLeft, bars.top + dp(8), header.paddingRight, header.paddingBottom)
             inputLp.bottomMargin = maxOf(bars.bottom, ime.bottom) + dp(12)
             inputBar.layoutParams = inputLp
-            inputBar.post { updateChatPadding() }
+            inputBar.post {
+                updateChatPadding()
+                applyOrbLayout()
+            }
             insets
         }
-        ViewCompat.requestApplyInsets(root)
+        ViewCompat.requestApplyInsets(rootFrame)
+    }
+
+    // ---------- ভয়েস মোড ⇄ চ্যাট মোড ----------
+
+    private fun lerp(a: Float, b: Float, p: Float): Float = a + (b - a) * p
+
+    private fun setIfChanged(v: View, w: Int, h: Int, left: Int, top: Int) {
+        val lp = v.layoutParams as FrameLayout.LayoutParams
+        if (lp.width != w || lp.height != h || lp.leftMargin != left || lp.topMargin != top) {
+            lp.width = w
+            lp.height = h
+            lp.leftMargin = left
+            lp.topMargin = top
+            v.layoutParams = lp
+        }
+    }
+
+    /**
+     * orb-এর আকার ও জায়গা ঠিক করে। dockProgress: ০ = কেন্দ্রে বড় (ভয়েস মোড), ১ = হেডারে ডকড (চ্যাট মোড)।
+     * কীবোর্ড ছাড়া স্থির সীমা ধরা হয়, তাই কীবোর্ড উঠলেও orb নড়ে না।
+     */
+    private fun applyOrbLayout() {
+        val rootW = rootFrame.width
+        val rootH = rootFrame.height
+        if (rootW == 0 || rootH == 0 || header.height == 0) return
+        val p = dockProgress
+
+        val headerBottom = header.bottom
+        val barTop = rootH - systemBottom - dp(12) - dp(72) - dp(16)
+        val availH = (barTop - headerBottom).coerceAtLeast(dp(200))
+        val orbH0 = minOf(dp(380), (availH * 0.72f).toInt())
+        val stackH = orbH0 + dp(110)
+        val orbTop0 = headerBottom + ((availH - stackH) / 2).coerceAtLeast(0)
+
+        val slotSize = if (orbDockSlot.width > 0) orbDockSlot.width else dp(52)
+        val slotLeft = header.left + orbDockSlot.left
+        val slotTop = header.top + orbDockSlot.top
+
+        val w = lerp(rootW.toFloat(), slotSize.toFloat(), p).toInt()
+        val h = lerp(orbH0.toFloat(), slotSize.toFloat(), p).toInt()
+        val left = lerp(0f, slotLeft.toFloat(), p).toInt()
+        val top = lerp(orbTop0.toFloat(), slotTop.toFloat(), p).toInt()
+        setIfChanged(jarvisOrbView, w, h, left, top)
+        if (lastAppliedDock != p) {
+            lastAppliedDock = p
+            jarvisOrbView.setDock(p)
+        }
+
+        val capTop = orbTop0 + orbH0 - dp(30)
+        val capLp = captionGroup.layoutParams as FrameLayout.LayoutParams
+        if (capLp.topMargin != capTop) {
+            capLp.topMargin = capTop
+            captionGroup.layoutParams = capLp
+        }
+        captionGroup.alpha = (1f - p * 1.6f).coerceIn(0f, 1f)
+        captionGroup.visibility = if (p >= 0.99f) View.GONE else View.VISIBLE
+
+        chatScroll.alpha = p
+        chatScroll.visibility = if (p <= 0.01f) View.INVISIBLE else View.VISIBLE
+        headerScrim.alpha = p
+    }
+
+    private fun setChatMode(on: Boolean) {
+        if (chatMode == on) return
+        chatMode = on
+        backCallback.isEnabled = on
+        dockAnim?.cancel()
+        val anim = ValueAnimator.ofFloat(dockProgress, if (on) 1f else 0f)
+        anim.duration = 380L
+        anim.interpolator = DecelerateInterpolator(1.6f)
+        anim.addUpdateListener {
+            dockProgress = it.animatedValue as Float
+            applyOrbLayout()
+        }
+        dockAnim = anim
+        anim.start()
+
+        if (on) {
+            scrollChatToAnchor()
+        } else {
+            hideKeyboard()
+            etCommand.clearFocus()
+            rootFrame.requestFocus()
+        }
+    }
+
+    private fun enterChatMode() = setChatMode(true)
+
+    private fun exitChatMode() = setChatMode(false)
+
+    private fun hideKeyboard() {
+        val imm = getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        imm.hideSoftInputFromWindow(etCommand.windowToken, 0)
+    }
+
+    private fun scrollChatToAnchor() {
+        chatScroll.post {
+            val anchor = lastUserBubble
+            val y = if (anchor != null) (anchor.top - dp(12)).coerceAtLeast(0) else 0
+            chatScroll.scrollTo(0, y)
+        }
+    }
+
+    /** কীবোর্ড উঠলে বা ইনপুট বার বাড়লে চ্যাটের শেষ অংশ যেন ঢাকা না পড়ে */
+    private fun scrollChatToLatestIfNearEnd() {
+        chatScroll.post {
+            val child = chatScroll.getChildAt(0) ?: return@post
+            val maxScroll = (child.height + chatScroll.paddingBottom - chatScroll.height).coerceAtLeast(0)
+            if (maxScroll - chatScroll.scrollY < dp(160)) chatScroll.scrollTo(0, maxScroll)
+        }
+    }
+
+    private fun setupChatVoiceModes() {
+        onBackPressedDispatcher.addCallback(this, backCallback)
+
+        // ইনপুট বারে ট্যাপ বা ফোকাস = চ্যাট মোড
+        etCommand.setOnFocusChangeListener { _, hasFocus -> if (hasFocus) enterChatMode() }
+        etCommand.setOnClickListener { enterChatMode() }
+
+        // ভয়েস মোডে ওপরে সোয়াইপ (মেসেজ স্ক্রল করার ভঙ্গি) = চ্যাট মোড
+        val detector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onDown(e: MotionEvent): Boolean = true
+
+            override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
+                if (!chatMode && e1 != null && e1.y - e2.y > dp(60) && velocityY < -500f) {
+                    gestureConsumed = true
+                    enterChatMode()
+                    return true
+                }
+                return false
+            }
+
+            override fun onScroll(e1: MotionEvent?, e2: MotionEvent, distanceX: Float, distanceY: Float): Boolean {
+                if (!chatMode && e1 != null && e1.y - e2.y > dp(110)) {
+                    gestureConsumed = true
+                    enterChatMode()
+                    return true
+                }
+                return false
+            }
+        })
+
+        // orb-এর ওপর: ক্লিক যেমন ছিল তেমন থাকে; সোয়াইপ হলে ক্লিকটি খেয়ে ফেলা হয়
+        jarvisOrbView.setOnTouchListener { _, ev ->
+            if (ev.actionMasked == MotionEvent.ACTION_DOWN) gestureConsumed = false
+            detector.onTouchEvent(ev)
+            gestureConsumed &&
+                (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL)
+        }
+        // ফাঁকা জায়গার ওপর সোয়াইপ
+        rootFrame.setOnTouchListener { _, ev ->
+            if (ev.actionMasked == MotionEvent.ACTION_DOWN) gestureConsumed = false
+            detector.onTouchEvent(ev)
+            ev.actionMasked == MotionEvent.ACTION_DOWN && !chatMode
+        }
+
+        rootFrame.requestFocus()
+        applyOrbLayout()
+    }
+
+    // ---------- ভাসমান ক্যাপশন ----------
+
+    private fun showCaption(text: String, dim: Boolean) {
+        captionClear?.let { uiHandler.removeCallbacks(it) }
+        var t = text.trim()
+        if (t.length > 160) {
+            val tail = t.takeLast(160)
+            t = "…" + tail.substringAfter(' ', tail)
+        }
+        tvCaption.animate().cancel()
+        tvCaption.alpha = 1f
+        tvCaption.setTextColor(Color.parseColor(if (dim) "#A9B1C0" else "#FFF3D6"))
+        tvCaption.text = t
+    }
+
+    private fun scheduleCaptionClear(ms: Long) {
+        captionClear?.let { uiHandler.removeCallbacks(it) }
+        val r = Runnable {
+            tvCaption.animate().alpha(0f).setDuration(500L).withEndAction { tvCaption.text = "" }.start()
+        }
+        captionClear = r
+        uiHandler.postDelayed(r, ms)
+    }
+
+    private fun clearCaption() {
+        captionClear?.let { uiHandler.removeCallbacks(it) }
+        tvCaption.animate().cancel()
+        tvCaption.alpha = 1f
+        tvCaption.text = ""
+    }
+
+    // ---------- স্ট্রিমিং টেক্সট (শব্দ ধরে ধরে) ----------
+
+    /**
+     * উত্তর শব্দ ধরে ধরে খোলে। TTS শব্দের সীমানা জানালে (onRangeStart) ঠিক সেই শব্দে খোলে;
+     * না জানালে বলার গতি (speech rate) থেকে হিসাব করা সময়-ভিত্তিক গতিতে চলে।
+     */
+    private fun beginStream(tv: TextView, text: String) {
+        finishStream()
+        streamTv = tv
+        streamFull = text
+        streamShown = 0
+        rangeSeen = false
+        lastRangeAt = 0L
+        val ttsOn = prefs.isTtsEnabled() && !prefs.isKillSwitchEnabled()
+        // কণ্ঠ শুরু হতে একটু সময় লাগে, তাই সময়-ভিত্তিক ঘড়ি সামান্য দেরিতে চালু হয়
+        streamStartAt = SystemClock.uptimeMillis() + (if (ttsOn) 600L else 0L)
+        uiHandler.post(streamTick)
+    }
+
+    private fun charsPerSecond(): Float {
+        val ttsOn = prefs.isTtsEnabled() && !prefs.isKillSwitchEnabled()
+        return if (ttsOn) 13f * prefs.getSpeechRate() else 32f
+    }
+
+    private fun stepStream() {
+        if (streamTv == null) return
+        val now = SystemClock.uptimeMillis()
+        val useTimer = !rangeSeen || now - lastRangeAt > 1200L
+        if (useTimer) {
+            val elapsed = (now - streamStartAt).coerceAtLeast(0L)
+            val target = (elapsed / 1000f * charsPerSecond()).toInt()
+            if (target > streamShown) revealTo(target)
+        }
+        if (streamTv != null && streamShown >= streamFull.length) finishStream()
+    }
+
+    private fun revealTo(rawTarget: Int) {
+        val tv = streamTv ?: return
+        var end = rawTarget.coerceIn(0, streamFull.length)
+        // শব্দের মাঝখানে না থেমে শব্দের শেষ পর্যন্ত খোলা হয়
+        while (end < streamFull.length && !streamFull[end].isWhitespace()) end++
+        if (end <= streamShown) return
+        streamShown = end
+        val shown = streamFull.substring(0, end)
+        tv.text = shown
+        if (!chatMode) showCaption(shown, dim = false)
+    }
+
+    private fun finishStream() {
+        val tv = streamTv ?: return
+        streamTv = null
+        uiHandler.removeCallbacks(streamTick)
+        tv.text = streamFull
+        if (!chatMode) showCaption(streamFull, dim = false)
+        scheduleCaptionClear((3500L + streamFull.length * 25L).coerceAtMost(12000L))
     }
 
     private fun speakReply(text: String) {
@@ -519,10 +836,13 @@ class MainActivity : AppCompatActivity() {
                     } else false
                 },
                 say = { text ->
-                    addMessage(text, isUser = false)
+                    addMessage(text, isUser = false, stream = true)
                     speakReply(text)
                 },
-                log = { line -> appendLog(line) }
+                log = { line -> appendLog(line) },
+                maxSteps = prefs.getMaxSteps(),
+                confirmBeforeSend = prefs.isConfirmSendEnabled(),
+                userName = prefs.getUserName()
             )
             val img = pendingImage
             pendingImage = null
@@ -532,6 +852,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         cancelIdleTimer()
+        dockAnim?.cancel()
+        uiHandler.removeCallbacks(streamTick)
+        captionClear?.let { uiHandler.removeCallbacks(it) }
         voiceManager.shutdown()
         super.onDestroy()
     }

@@ -110,6 +110,42 @@ class SecurePrefsManager(context: Context) {
 
     fun isKillSwitchEnabled(): Boolean = sharedPreferences.getBoolean("kill_switch", false)
 
+    // ---- নতুন সেটিংস ----
+    fun getSpeechRate(): Float = sharedPreferences.getFloat("tts_rate", 1.0f)
+    fun setSpeechRate(v: Float) { sharedPreferences.edit().putFloat("tts_rate", v).apply() }
+
+    fun getSpeechPitch(): Float = sharedPreferences.getFloat("tts_pitch", 1.0f)
+    fun setSpeechPitch(v: Float) { sharedPreferences.edit().putFloat("tts_pitch", v).apply() }
+
+    /** কথা বলার ভাষা: bn / en / hi */
+    fun getTtsLang(): String = sharedPreferences.getString("tts_lang", "bn") ?: "bn"
+    fun setTtsLang(v: String) { sharedPreferences.edit().putString("tts_lang", v).apply() }
+
+    /** শোনার ভাষা: bn-BD / en-US / hi-IN */
+    fun getSttLang(): String = sharedPreferences.getString("stt_lang", "bn-BD") ?: "bn-BD"
+    fun setSttLang(v: String) { sharedPreferences.edit().putString("stt_lang", v).apply() }
+
+    fun getMaxSteps(): Int = sharedPreferences.getInt("max_steps", 10)
+    fun setMaxSteps(v: Int) { sharedPreferences.edit().putInt("max_steps", v).apply() }
+
+    fun isConfirmSendEnabled(): Boolean = sharedPreferences.getBoolean("confirm_send", true)
+    fun setConfirmSendEnabled(v: Boolean) { sharedPreferences.edit().putBoolean("confirm_send", v).apply() }
+
+    fun isAnnounceEnabled(): Boolean = sharedPreferences.getBoolean("announce_notifs", true)
+    fun setAnnounceEnabled(v: Boolean) { sharedPreferences.edit().putBoolean("announce_notifs", v).apply() }
+
+    fun getUserName(): String = sharedPreferences.getString("user_name", "") ?: ""
+    fun setUserName(v: String) { sharedPreferences.edit().putString("user_name", v.trim()).apply() }
+
+    /** API Key ও অনুমতি বাদে বাকি সব সেটিংস ডিফল্টে ফেরায় */
+    fun resetPreferences() {
+        sharedPreferences.edit()
+            .remove("tts_rate").remove("tts_pitch").remove("tts_lang").remove("stt_lang")
+            .remove("max_steps").remove("confirm_send").remove("announce_notifs")
+            .remove("user_name").remove("tts_enabled").remove("kill_switch")
+            .apply()
+    }
+
     // Permission Gate Management
     fun isTargetAuthorized(key: String): Boolean =
         sharedPreferences.getBoolean("perm_$key", false)

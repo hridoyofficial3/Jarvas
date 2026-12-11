@@ -1,309 +1,250 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#090D16"
-    android:fillViewport="true">
+    android:background="#000000">
 
-    <LinearLayout
+    <com.jarvis.assistant.ui.JarvisBackdropView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="20dp">
+        android:layout_height="match_parent" />
 
-        <!-- হেডার -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingTop="16dp"
-            android:paddingBottom="20dp">
-
-            <ImageButton
-                android:id="@+id/btnBack"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:background="@drawable/bg_circle_glass"
-                android:contentDescription="Back"
-                android:src="@android:drawable/ic_menu_revert"
-                app:tint="#F8FAFC" />
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-medium"
-                    android:text="Settings"
-                    android:textColor="#F8FAFC"
-                    android:textSize="22sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif"
-                    android:text="Jarvis Assistant v2.2"
-                    android:textColor="#94A3B8"
-                    android:textSize="13sp" />
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/tvBadgeActive"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_pill_glass"
-                android:fontFamily="sans-serif-medium"
-                android:paddingHorizontal="12dp"
-                android:paddingVertical="6dp"
-                android:text="● ACTIVE"
-                android:textColor="#4ADE80"
-                android:textSize="11sp" />
-        </LinearLayout>
-
-        <!-- সেকশন ১: AI SERVICES & ACCESSIBILITY -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
-            android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.06"
-            android:text="AI SERVICES &amp; ACCESSIBILITY"
-            android:textColor="#94A3B8"
-            android:textSize="12sp" />
-
-        <LinearLayout
-            android:id="@+id/cardAccessibility"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
-            android:background="@drawable/bg_card_glass"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:padding="16dp">
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-medium"
-                    android:text="Accessibility Service"
-                    android:textColor="#F8FAFC"
-                    android:textSize="16sp" />
-
-                <TextView
-                    android:id="@+id/tvAccessibilityStatus"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:fontFamily="sans-serif"
-                    android:text="Tap to enable Screen Context Reader"
-                    android:textColor="#38BDF8"
-                    android:textSize="12sp" />
-            </LinearLayout>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="›"
-                android:textColor="#94A3B8"
-                android:textSize="22sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/cardNotification"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="20dp"
-            android:background="@drawable/bg_card_glass"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:padding="16dp">
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-medium"
-                    android:text="Notification AI"
-                    android:textColor="#F8FAFC"
-                    android:textSize="16sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:fontFamily="sans-serif"
-                    android:text="Tap to manage AI Notification Monitor"
-                    android:textColor="#A78BFA"
-                    android:textSize="12sp" />
-            </LinearLayout>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="›"
-                android:textColor="#94A3B8"
-                android:textSize="22sp" />
-        </LinearLayout>
-
-        <!-- সেকশন ২: MULTI-API & AUTO-FALLBACK ENGINE -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
-            android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.06"
-            android:text="MULTI-API KEYS &amp; AUTO-SWITCH"
-            android:textColor="#94A3B8"
-            android:textSize="12sp" />
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true"
+        android:overScrollMode="never">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="20dp"
-            android:background="@drawable/bg_card_glass"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:paddingHorizontal="18dp"
+            android:paddingBottom="36dp"
+            android:paddingTop="44dp">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans-serif"
-                android:text="শুধু API Key দিলেই চলবে—URL ও চালু মডেল অটো ডিটেক্ট হবে। চাইলে Model Name নিজে দিতে পারেন। প্রথমটি কাজ না করলে পরেরটিতে অটো সুইচ করবে।"
-                android:textColor="#94A3B8"
-                android:textSize="12sp" />
-
-            <EditText
-                android:id="@+id/etNewApiKey"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginTop="12dp"
-                android:background="#1E293B"
-                android:fontFamily="sans-serif"
-                android:hint="API Key (gsk_..., AIza..., xai-...)"
-                android:inputType="textPassword"
-                android:paddingHorizontal="12dp"
-                android:textColor="#FFFFFF"
-                android:textColorHint="#64748B"
-                android:textSize="14sp" />
-
-            <EditText
-                android:id="@+id/etNewModelName"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginTop="10dp"
-                android:background="#1E293B"
-                android:fontFamily="sans-serif"
-                android:hint="Model Name (ঐচ্ছিক — ফাঁকা রাখলে অটো)"
-                android:inputType="text"
-                android:paddingHorizontal="12dp"
-                android:textColor="#FFFFFF"
-                android:textColorHint="#64748B"
-                android:textSize="14sp" />
-
-            <Button
-                android:id="@+id/btnAddApi"
-                android:layout_width="match_parent"
-                android:layout_height="46dp"
-                android:layout_marginTop="12dp"
-                android:backgroundTint="#0284C7"
-                android:fontFamily="sans-serif-medium"
-                android:text="+ ADD ENCRYPTED API"
-                android:textColor="#FFFFFF" />
-
-            <!-- সেভ করা API লিস্ট এখানে দেখাবে -->
+            <!-- হেডার -->
             <LinearLayout
-                android:id="@+id/apiListContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:orientation="vertical" />
-        </LinearLayout>
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingBottom="18dp">
 
-        <!-- সেকশন ৩: VOICE & SECURITY -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
-            android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.06"
-            android:text="VOICE &amp; SECURITY"
-            android:textColor="#94A3B8"
-            android:textSize="12sp" />
+                <ImageButton
+                    android:id="@+id/btnBack"
+                    android:layout_width="46dp"
+                    android:layout_height="46dp"
+                    android:background="@drawable/bg_circle_glass"
+                    android:contentDescription="Back"
+                    android:padding="12dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_back"
+                    app:tint="#F8FAFC" />
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
-            android:background="@drawable/bg_card_glass"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:padding="16dp">
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
 
-            <TextView
-                android:layout_width="0dp"
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="সেটিংস"
+                        android:textColor="#FFFFFF"
+                        android:textSize="24sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="আপনার Jarvis নিজের মতো সাজান"
+                        android:textColor="#94A3B8"
+                        android:textSize="12.5sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvBadgeActive"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_pill_glass"
+                    android:fontFamily="sans-serif-medium"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="6dp"
+                    android:text="● সক্রিয়"
+                    android:textColor="#4ADE80"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <!-- স্ট্যাটাস সারাংশ -->
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:fontFamily="sans-serif-medium"
-                android:text="Voice Output (TTS)"
-                android:textColor="#F8FAFC"
-                android:textSize="15sp" />
+                android:layout_marginBottom="18dp"
+                android:background="@drawable/bg_settings_hero"
+                android:orientation="horizontal"
+                android:padding="16dp">
 
-            <Switch
-                android:id="@+id/switchTts"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content" />
-        </LinearLayout>
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                    <TextView android:id="@+id/tvStatApi" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:text="0" android:textColor="#22D3EE" android:textSize="22sp" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="API" android:textColor="#94A3B8" android:textSize="12sp" />
+                </LinearLayout>
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                    <TextView android:id="@+id/tvStatPerm" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:text="0/3" android:textColor="#4ADE80" android:textSize="22sp" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="অনুমতি" android:textColor="#94A3B8" android:textSize="12sp" />
+                </LinearLayout>
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
+                    <TextView android:id="@+id/tvStatSteps" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:text="10" android:textColor="#A78BFA" android:textSize="22sp" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="সর্বোচ্চ ধাপ" android:textColor="#94A3B8" android:textSize="12sp" />
+                </LinearLayout>
+            </LinearLayout>
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="16dp"
-            android:background="@drawable/bg_card_glass"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:padding="16dp">
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:fontFamily="sans-serif-medium"
-                android:text="Emergency Kill-Switch"
-                android:textColor="#FCA5A5"
-                android:textSize="15sp" />
-
-            <Switch
-                android:id="@+id/switchKillSwitch"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content" />
-        </LinearLayout>
-
-        <Button
-            android:id="@+id/btnResetPermissions"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:backgroundTint="#991B1B"
-            android:fontFamily="sans-serif-medium"
-            android:text="RESET ALL FILE &amp; APP PERMISSIONS"
-            android:textColor="#FFFFFF" />
-
+            <TextView style="@style/SettingsSectionLabel" android:text="সেবা ও অনুমতি" />
+            <LinearLayout android:id="@+id/cardAccessibility" style="@style/SettingsCard">
+    <TextView style="@style/SettingsIconBox" android:background="@drawable/bg_icon_cyan" android:text="👁" />
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+        <TextView style="@style/SettingsRowTitle" android:text="Accessibility সেবা" />
+        <TextView android:id="@+id/tvAccessibilityStatus" style="@style/SettingsRowSub" android:text="চালু করতে ট্যাপ করুন" android:textColor="#38BDF8" />
     </LinearLayout>
-</ScrollView>
+    <TextView style="@style/SettingsChevron" android:text="›" />
+</LinearLayout>
+            <LinearLayout android:id="@+id/cardNotification" style="@style/SettingsCard">
+    <TextView style="@style/SettingsIconBox" android:background="@drawable/bg_icon_violet" android:text="🔔" />
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+        <TextView style="@style/SettingsRowTitle" android:text="নোটিফিকেশন অ্যাক্সেস" />
+        <TextView android:id="@+id/tvNotificationStatus" style="@style/SettingsRowSub" android:text="মেসেজ জানানো ও উত্তর দেওয়ার জন্য" android:textColor="#A78BFA" />
+    </LinearLayout>
+    <TextView style="@style/SettingsChevron" android:text="›" />
+</LinearLayout>
+            <LinearLayout android:id="@+id/cardOverlay" style="@style/SettingsCard">
+    <TextView style="@style/SettingsIconBox" android:background="@drawable/bg_icon_amber" android:text="🫧" />
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+        <TextView style="@style/SettingsRowTitle" android:text="অন্য অ্যাপের উপরে দেখানো" />
+        <TextView android:id="@+id/tvOverlayStatus" style="@style/SettingsRowSub" android:text="ভাসমান Jarvis-এর জন্য" android:textColor="#FBBF24" />
+    </LinearLayout>
+    <TextView style="@style/SettingsChevron" android:text="›" />
+</LinearLayout>
+
+            <TextView style="@style/SettingsSectionLabel" android:text="AI সেবা" />
+            <LinearLayout style="@style/SettingsCardColumn">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                    <TextView style="@style/SettingsIconBox" android:background="@drawable/bg_icon_cyan" android:text="🧠" />
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                        <TextView style="@style/SettingsRowTitle" android:text="API Key যোগ করুন" />
+                        <TextView style="@style/SettingsRowSub" android:text="শুধু Key দিলেই চলবে। URL ও মডেল অটো। একটি ব্যর্থ হলে পরেরটিতে সরবে।" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <EditText android:id="@+id/etNewApiKey" style="@style/SettingsInput" android:layout_marginTop="14dp" android:hint="API Key (gsk_..., AIza..., xai-...)" android:inputType="textPassword" />
+                <EditText android:id="@+id/etNewModelName" style="@style/SettingsInput" android:layout_marginTop="10dp" android:hint="মডেলের নাম (ঐচ্ছিক, ফাঁকা রাখলে অটো)" android:inputType="text" />
+                <Button android:id="@+id/btnAddApi" style="@style/SettingsButtonPrimary" android:layout_marginTop="14dp" android:text="API যোগ করুন" />
+                <Button android:id="@+id/btnTestApi" style="@style/SettingsButtonSecondary" android:layout_marginTop="10dp" android:text="সংযোগ পরীক্ষা করুন" />
+                <LinearLayout android:id="@+id/apiListContainer" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:orientation="vertical" />
+            </LinearLayout>
+
+            <TextView style="@style/SettingsSectionLabel" android:text="এজেন্ট আচরণ" />
+            <LinearLayout style="@style/SettingsCardColumn">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                    <TextView style="@style/SettingsIconBox" android:background="@drawable/bg_icon_violet" android:text="⚙" />
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                        <TextView style="@style/SettingsRowTitle" android:text="সর্বোচ্চ ধাপ সংখ্যা" />
+                        <TextView style="@style/SettingsRowSub" android:text="একটি কাজে Jarvis সর্বোচ্চ কয়টি ধাপ চালাবে" />
+                    </LinearLayout>
+                </LinearLayout>
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:orientation="vertical">
+                    <LinearLayout android:id="@+id/chipsSteps" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" />
+                </LinearLayout>
+            </LinearLayout>
+            <LinearLayout style="@style/SettingsCard">
+    <TextView style="@style/SettingsIconBox" android:background="@drawable/bg_icon_green" android:text="✉" />
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+        <TextView style="@style/SettingsRowTitle" android:text="পাঠানোর আগে নিশ্চিত করুন" />
+        <TextView style="@style/SettingsRowSub" android:text="মেসেজ পাঠানোর আগে Jarvis আপনাকে জিজ্ঞেস করবে" />
+    </LinearLayout>
+    <Switch android:id="@+id/switchConfirmSend" android:layout_width="wrap_content" android:layout_height="wrap_content" android:thumbTint="#4ADE80" android:trackTint="#334155" />
+</LinearLayout>
+
+            <TextView style="@style/SettingsSectionLabel" android:text="কণ্ঠ" />
+            <LinearLayout style="@style/SettingsCard">
+    <TextView style="@style/SettingsIconBox" android:background="@drawable/bg_icon_cyan" android:text="🔊" />
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+        <TextView style="@style/SettingsRowTitle" android:text="ভয়েস আউটপুট" />
+        <TextView style="@style/SettingsRowSub" android:text="Jarvis উত্তর জোরে বলবে" />
+    </LinearLayout>
+    <Switch android:id="@+id/switchTts" android:layout_width="wrap_content" android:layout_height="wrap_content" android:thumbTint="#22D3EE" android:trackTint="#334155" />
+</LinearLayout>
+            <LinearLayout style="@style/SettingsCardColumn">
+                <TextView style="@style/SettingsRowTitle" android:text="কথা বলার ভাষা" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:orientation="vertical">
+                    <LinearLayout android:id="@+id/chipsTtsLang" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" />
+                </LinearLayout>
+                <TextView style="@style/SettingsFieldLabel" android:text="শোনার ভাষা (মাইক্রোফোন)" />
+                <LinearLayout android:id="@+id/chipsSttLang" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:gravity="center_vertical" android:orientation="horizontal">
+    <TextView style="@style/SettingsRowTitle" android:layout_width="0dp" android:layout_weight="1" android:textSize="14sp" android:text="কথার গতি" />
+    <TextView android:id="@+id/tvRate" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:textColor="#22D3EE" android:textSize="14sp" />
+</LinearLayout>
+<SeekBar android:id="@+id/sbRate" style="@style/SettingsSeek" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:gravity="center_vertical" android:orientation="horizontal">
+    <TextView style="@style/SettingsRowTitle" android:layout_width="0dp" android:layout_weight="1" android:textSize="14sp" android:text="কণ্ঠের সুর (Pitch)" />
+    <TextView android:id="@+id/tvPitch" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:textColor="#22D3EE" android:textSize="14sp" />
+</LinearLayout>
+<SeekBar android:id="@+id/sbPitch" style="@style/SettingsSeek" />
+                <Button android:id="@+id/btnTestVoice" style="@style/SettingsButtonSecondary" android:layout_marginTop="16dp" android:text="▶  কণ্ঠ শুনে দেখুন" />
+            </LinearLayout>
+
+            <TextView style="@style/SettingsSectionLabel" android:text="স্বয়ংক্রিয়তা" />
+            <LinearLayout style="@style/SettingsCard">
+    <TextView style="@style/SettingsIconBox" android:background="@drawable/bg_icon_violet" android:text="📣" />
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+        <TextView style="@style/SettingsRowTitle" android:text="নোটিফিকেশন পড়ে শোনানো" />
+        <TextView style="@style/SettingsRowSub" android:text="নতুন মেসেজ এলে Jarvis জানাবে" />
+    </LinearLayout>
+    <Switch android:id="@+id/switchAnnounce" android:layout_width="wrap_content" android:layout_height="wrap_content" android:thumbTint="#A78BFA" android:trackTint="#334155" />
+</LinearLayout>
+            <LinearLayout style="@style/SettingsCard">
+    <TextView style="@style/SettingsIconBox" android:background="@drawable/bg_icon_amber" android:text="🌙" />
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+        <TextView style="@style/SettingsRowTitle" android:text="ব্যস্ত মোড" />
+        <TextView style="@style/SettingsRowSub" android:text="আপনার হয়ে Jarvis মেসেজের উত্তর দেবে" />
+    </LinearLayout>
+    <Switch android:id="@+id/switchBusy" android:layout_width="wrap_content" android:layout_height="wrap_content" android:thumbTint="#FBBF24" android:trackTint="#334155" />
+</LinearLayout>
+
+            <TextView style="@style/SettingsSectionLabel" android:text="ব্যক্তিগতকরণ" />
+            <LinearLayout style="@style/SettingsCardColumn">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+                    <TextView style="@style/SettingsIconBox" android:background="@drawable/bg_icon_blue" android:text="👤" />
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                        <TextView style="@style/SettingsRowTitle" android:text="আপনার নাম" />
+                        <TextView style="@style/SettingsRowSub" android:text="Jarvis এই নামে আপনাকে সম্বোধন করবে" />
+                    </LinearLayout>
+                </LinearLayout>
+                <EditText android:id="@+id/etUserName" style="@style/SettingsInput" android:layout_marginTop="14dp" android:hint="যেমন: রিফাত" android:inputType="textPersonName" android:maxLength="30" />
+            </LinearLayout>
+
+            <TextView style="@style/SettingsSectionLabel" android:text="নিরাপত্তা" />
+            <LinearLayout style="@style/SettingsCard">
+    <TextView style="@style/SettingsIconBox" android:background="@drawable/bg_icon_red" android:text="⛔" />
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+        <TextView style="@style/SettingsRowTitle" android:text="জরুরি বন্ধ (Kill Switch)" />
+        <TextView style="@style/SettingsRowSub" android:text="চালু থাকলে Jarvis সব কাজ ও কণ্ঠ বন্ধ রাখবে" />
+    </LinearLayout>
+    <Switch android:id="@+id/switchKillSwitch" android:layout_width="wrap_content" android:layout_height="wrap_content" android:thumbTint="#F87171" android:trackTint="#334155" />
+</LinearLayout>
+            <Button android:id="@+id/btnResetPermissions" android:layout_width="match_parent" android:layout_height="50dp" android:layout_marginBottom="10dp" android:background="@drawable/bg_settings_danger" android:fontFamily="sans-serif-medium" android:stateListAnimator="@null" android:text="সব অ্যাপ ও ফাইল অনুমতি রিসেট" android:textAllCaps="false" android:textColor="#FECACA" android:textSize="15sp" />
+            <Button android:id="@+id/btnResetSettings" android:layout_width="match_parent" android:layout_height="50dp" android:background="@drawable/bg_settings_danger" android:fontFamily="sans-serif-medium" android:stateListAnimator="@null" android:text="সেটিংস ডিফল্টে ফিরিয়ে নিন" android:textAllCaps="false" android:textColor="#FECACA" android:textSize="15sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="22dp"
+                android:gravity="center"
+                android:text="Jarvis v2.2 • আপনার তথ্য ফোনেই এনক্রিপ্টেড থাকে"
+                android:textColor="#64748B"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

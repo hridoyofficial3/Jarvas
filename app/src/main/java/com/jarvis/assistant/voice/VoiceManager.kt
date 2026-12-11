@@ -17,7 +17,8 @@ class VoiceManager(
     private val onSpeechResult: (String) -> Unit,
     private val onRmsChanged: ((Float) -> Unit)? = null,
     private val onListeningStateChanged: ((Boolean) -> Unit)? = null,
-    private val onSpeakingStateChanged: ((Boolean) -> Unit)? = null
+    private val onSpeakingStateChanged: ((Boolean) -> Unit)? = null,
+    private val onSpeakingRange: ((start: Int, end: Int) -> Unit)? = null
 ) {
     private var tts: TextToSpeech? = null
     private var speechRecognizer: SpeechRecognizer? = null
@@ -29,6 +30,11 @@ class VoiceManager(
                 tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                     override fun onStart(utteranceId: String?) {
                         onSpeakingStateChanged?.invoke(true)
+                    }
+
+                    // প্রতিটি শব্দ বলার মুহূর্তে ডাকা হয় (API 26+): স্ট্রিমিং টেক্সট ও অরব স্পন্দন এর সঙ্গে মেলে
+                    override fun onRangeStart(utteranceId: String?, start: Int, end: Int, frame: Int) {
+                        onSpeakingRange?.invoke(start, end)
                     }
 
                     override fun onDone(utteranceId: String?) {
@@ -54,7 +60,17 @@ class VoiceManager(
 
     fun speak(text: String) {
         if (prefs.isKillSwitchEnabled() || !prefs.isVoiceEnabled()) return
-        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis_tts")
+        tts?.let {
+            // সেটিংসে বদলানো ভাষা/গতি/সুর প্রতিবার প্রয়োগ হয়
+            it.language = when (prefs.getTtsLang()) {
+                "en" -> Locale.US
+                "hi" -> Locale("hi", "IN")
+                else -> Locale("bn", "BD")
+            }
+            it.setSpeechRate(prefs.getSpeechRate())
+            it.setPitch(prefs.getSpeechPitch())
+            it.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis_tts")
+        }
     }
 
     fun stopSpeaking() {
@@ -95,7 +111,7 @@ class VoiceManager(
 
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "bn-BD")
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, prefs.getSttLang())
         }
         speechRecognizer?.startListening(intent)
     }

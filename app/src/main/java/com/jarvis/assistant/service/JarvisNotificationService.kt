@@ -81,6 +81,7 @@ class JarvisNotificationService : NotificationListenerService() {
         sbn ?: return
         val prefs = SecurePrefsManager(applicationContext)
         if (prefs.isKillSwitchEnabled()) return
+        announceMode = prefs.isAnnounceEnabled()
 
         val extras = sbn.notification?.extras ?: return
         val title = extras.getCharSequence("android.title")?.toString() ?: ""
