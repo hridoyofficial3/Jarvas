@@ -41,6 +41,15 @@ class JarvisOverlayService : Service() {
 
         @Volatile var running = false
 
+        // অ্যাপ খোলা থাকলে এটা true; তখন ব্যাকগ্রাউন্ড সার্ভিস শোনে না (একটাই recognizer চলে)
+        @Volatile var appInForeground = false
+        @Volatile private var current: JarvisOverlayService? = null
+
+        fun setAppForeground(foreground: Boolean) {
+            appInForeground = foreground
+            current?.onForegroundChanged(foreground)
+        }
+
         fun start(context: Context) {
             context.startForegroundService(Intent(context, JarvisOverlayService::class.java))
         }
@@ -58,12 +67,13 @@ class JarvisOverlayService : Service() {
     private var busy = false
 
     private val restartListening = Runnable {
-        if (running && !busy) voice.startListening()
+        if (running && !busy && !appInForeground) voice.startListening()
     }
 
     override fun onCreate() {
         super.onCreate()
         running = true
+        current = this
         prefs = SecurePrefsManager(applicationContext)
         llm = LlmClient(prefs)
         wm = getSystemService(Context.WINDOW_SERVICE) as WindowManager
@@ -76,7 +86,7 @@ class JarvisOverlayService : Service() {
             prefs = prefs,
             onSpeechResult = { text -> handleSpeech(text) },
             onListeningStateChanged = { listening ->
-                if (!listening && running) handler.postDelayed(restartListening, 1200L)
+                if (!listening && running) handler.postDelayed(restartListening, 3000L)
             }
         )
         handler.postDelayed(restartListening, 800L)
@@ -86,6 +96,7 @@ class JarvisOverlayService : Service() {
 
     override fun onDestroy() {
         running = false
+        current = null
         handler.removeCallbacksAndMessages(null)
         hideOverlay()
         voice.shutdown()
@@ -124,13 +135,13 @@ class JarvisOverlayService : Service() {
         if (!overlayShown) {
             if (WAKE_WORDS.any { text.contains(it) }) {
                 showOverlay()
-                voice.speak("জি, বলুন")
+                say("জি, বলুন")
             }
             return
         }
 
         if (BYE_WORDS.any { text.contains(it) }) {
-            voice.speak("ঠিক আছে, বাই")
+            say("ঠিক আছে, বাই")
             hideOverlay()
             return
         }
@@ -160,13 +171,26 @@ class JarvisOverlayService : Service() {
             agent.run(raw)
             busy = false
             if (overlayShown) orb.setState(OrbState.LISTENING)
-            handler.postDelayed(restartListening, 1200L)
+            handler.postDelayed(restartListening, 1500L)
         }
     }
 
     private fun say(text: String) {
         orb.setState(OrbState.SPEAKING)
+        // কথা বলার সময় নিজের কথা শোনা বন্ধ
+        handler.removeCallbacks(restartListening)
+        voice.cancelListening()
         voice.speak(text)
+        handler.postDelayed(restartListening, maxOf(2000L, text.length * 110L))
+    }
+
+    private fun onForegroundChanged(foreground: Boolean) {
+        if (foreground) {
+            handler.removeCallbacks(restartListening)
+            voice.cancelListening()
+        } else if (running && !busy) {
+            handler.postDelayed(restartListening, 1500L)
+        }
     }
 
     private fun showOverlay() {

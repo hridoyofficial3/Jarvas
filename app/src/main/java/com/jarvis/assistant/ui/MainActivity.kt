@@ -268,8 +268,14 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    override fun onPause() {
+        super.onPause()
+        com.jarvis.assistant.service.JarvisOverlayService.setAppForeground(false)
+    }
+
     override fun onResume() {
         super.onResume()
+        com.jarvis.assistant.service.JarvisOverlayService.setAppForeground(true)
         updateStatusText()
         updateVoiceToggleIcon()
         if (android.provider.Settings.canDrawOverlays(this) &&

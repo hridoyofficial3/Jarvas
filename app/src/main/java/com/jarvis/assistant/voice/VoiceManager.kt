@@ -100,6 +100,16 @@ class VoiceManager(
         speechRecognizer?.startListening(intent)
     }
 
+    /** শোনা বন্ধ করে; অন্য কোনো recognizer চালু হওয়ার আগে এটা ডাকতে হবে */
+    fun cancelListening() {
+        try {
+            speechRecognizer?.cancel()
+            speechRecognizer?.destroy()
+        } catch (_: Exception) {
+        }
+        speechRecognizer = null
+    }
+
     fun shutdown() {
         tts?.stop()
         tts?.shutdown()
